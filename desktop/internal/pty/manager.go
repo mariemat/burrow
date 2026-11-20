@@ -188,11 +188,29 @@ func (m *Manager) Start(id, cwd string, argv, env []string, cols, rows int) erro
 	return nil
 }
 
+// Environment inherited from a launching terminal/agent that must not leak into our panes: a claude started
+// with CLAUDE_CODE_CHILD_SESSION set runs as a child session and turns transcript saving off.
+var launcherExact = map[string]bool{
+	"CLAUDECODE": true, "CLAUDE_PID": true, "CLAUDE_CODE_ENTRYPOINT": true, "CLAUDE_CODE_CHILD_SESSION": true,
+	"CLAUDE_CODE_SESSION_ID": true, "CLAUDE_CODE_SESSION_ATTENDED": true, "CLAUDE_CODE_EXECPATH": true,
+	"CLAUDE_CODE_MESSAGING_SOCKET": true, "CLAUDE_CODE_MESSAGING_TOKEN": true, "AI_AGENT": true, "NODE_OPTIONS": true,
+	"TERM": true, "TERMINFO": true, "TERM_PROGRAM": true, "TERM_PROGRAM_VERSION": true,
+}
+
+func leaksFromLauncher(k string) bool {
+	return launcherExact[k] || strings.HasPrefix(k, "CMUX_") || strings.HasPrefix(k, "GHOSTTY_")
+}
+
 func withTermDefaults(env []string) []string {
 	if env == nil {
 		env = os.Environ()
 	}
-	out := append([]string(nil), env...)
+	out := make([]string, 0, len(env)+2)
+	for _, e := range env {
+		if k, _, _ := strings.Cut(e, "="); !leaksFromLauncher(k) {
+			out = append(out, e)
+		}
+	}
 	has := func(k string) bool {
 		for _, e := range out {
 			if strings.HasPrefix(e, k+"=") {

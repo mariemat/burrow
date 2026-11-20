@@ -167,3 +167,11 @@ func TestThroughput(t *testing.T) {
 	}
 	t.Logf("throughput: %d bytes in %v = %.1f MB/s", len(out), el, float64(len(out))/1e6/el.Seconds())
 }
+
+func TestEnvScrubsLauncherVars(t *testing.T) {
+	out := withTermDefaults([]string{"HOME=/h", "CLAUDE_CODE_CHILD_SESSION=1", "CLAUDECODE=1", "GHOSTTY_RESOURCES_DIR=/x", "TERM=xterm-ghostty", "CLAUDE_EFFORT=high"})
+	got := strings.Join(out, " ")
+	if got != "HOME=/h CLAUDE_EFFORT=high TERM=xterm-256color COLORTERM=truecolor" {
+		t.Fatalf("env = %q", got)
+	}
+}
