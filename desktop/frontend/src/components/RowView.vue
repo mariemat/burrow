@@ -33,7 +33,7 @@ function cancel() { if (finished) return; finished = true; m.renamingId = '' }
 <template>
   <div class="row" :class="{ selected: m.state.selectedId === row.sessionId, past: !row.isLive }" :data-id="row.sessionId"
     @click="click" @contextmenu.prevent="api.select(row.sessionId, false); m.ctx = { x: $event.clientX, y: $event.clientY, id: row.sessionId }">
-    <button class="star link nodrag" :title="row.isStarred ? 'Unstar' : 'Star'" @click.stop="m.toggleStar(row.sessionId)">
+    <button class="star link nodrag" :class="{ on: row.isStarred }" :title="row.isStarred ? 'Unstar' : 'Star'" @click.stop="m.toggleStar(row.sessionId)">
       {{ row.isStarred ? '★' : '☆' }}
     </button>
     <div class="body">
@@ -61,7 +61,9 @@ function cancel() { if (finished) return; finished = true; m.renamingId = '' }
 .row:hover { background: var(--hover); }
 .row.selected { background: var(--selected-bg); border-color: var(--selected-border); }
 .row.past { opacity: .62; }
-.star { font-size: 14px; line-height: 16px; color: var(--orange); }
+/* as in the Swift app: starred yellow, unstarred dim gray */
+.star { font-size: 14px; line-height: 16px; color: var(--gray); opacity: 0.5; }
+.star.on { color: #ffd60a; opacity: 1; }
 .body { min-width: 0; flex: 1; }
 .line1 { display: flex; align-items: baseline; gap: 6px; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
