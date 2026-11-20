@@ -232,6 +232,16 @@ func (m *Manager) Resize(id string, cols, rows int) error {
 	return s.pty.Resize(cols, rows)
 }
 
+// Write sends input bytes to the pty as if typed.
+func (m *Manager) Write(id string, data []byte) error {
+	s, err := m.get(id)
+	if err != nil {
+		return err
+	}
+	_, err = s.pty.Write(data)
+	return err
+}
+
 // Kill terminates the process of session id. The exit callback still fires.
 func (m *Manager) Kill(id string) error {
 	s, err := m.get(id)
