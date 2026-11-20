@@ -3,6 +3,9 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useModel } from '@/stores/model'
 import { api } from '@/composables/useApp'
 import { tilde } from '@/composables/fmt'
+
+const baseName = (p: string) => p.replace(/\/+$/, '').split(/[\\/]/).pop() || p
+const parentDir = (p: string) => p.replace(/\/+$/, '').replace(/[\\/][^\\/]*$/, '') || '/'
 import type { AboutInfo, HooksInfo } from '@/types'
 
 const m = useModel()
@@ -90,8 +93,11 @@ async function toggleHooks() {
         <h3>New Session</h3>
         <p class="muted">Start Claude in a directory.</p>
         <div class="row"><input v-model="cwd" class="grow" placeholder="Directory" @keydown.enter="m.newSessionIn(cwd)" /><button @click="choose">Other…</button></div>
-        <div class="recents">
-          <div v-for="r in recents" :key="r" class="ri mono" @click="cwd = r" @dblclick="m.newSessionIn(r)">{{ tilde(r) }}</div>
+        <div v-if="recents.length" class="recents">
+          <div class="rlabel muted">Recent</div>
+          <div v-for="r in recents" :key="r" class="ri" :class="{ sel: r === cwd }" :title="r" @click="cwd = r" @dblclick="m.newSessionIn(r)">
+            <span class="rname">{{ baseName(r) }}</span><span class="rdir mono muted"><bdi>{{ tilde(parentDir(r)) }}</bdi></span>
+          </div>
         </div>
         <div class="btns"><button @click="close">Cancel</button><button class="primary" :disabled="!cwd" @click="m.newSessionIn(cwd)">Start</button></div>
       </template>
@@ -133,7 +139,12 @@ p { margin: 6px 0; line-height: 1.4; }
 .grow { flex: 1; min-width: 0; }
 .chk { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
 .work { background: #181818; border-radius: 6px; padding: 8px; margin-top: 8px; max-height: 180px; overflow: auto; }
-.recents { margin-top: 8px; max-height: 160px; overflow: auto; }
-.ri { padding: 3px 6px; border-radius: 4px; }
+.recents { margin-top: 10px; max-height: 180px; overflow-y: auto; overflow-x: hidden; }
+.rlabel { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin: 0 6px 4px; }
+.ri { display: flex; align-items: baseline; gap: 8px; padding: 3px 6px; border-radius: 4px; white-space: nowrap; cursor: default; }
 .ri:hover { background: var(--selected-bg); }
+.ri.sel { background: var(--selected-bg); outline: 1px solid var(--selected-border); }
+.rname { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+/* rtl + <bdi>: long parents ellipsize on the left, keeping the part next to the folder name */
+.rdir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; font-size: 11px; }
 </style>
