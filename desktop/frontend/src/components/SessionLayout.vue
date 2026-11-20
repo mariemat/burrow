@@ -18,7 +18,7 @@ function focusFocused() {
   if (l) setTimeout(() => terms.get(l.focused)?.focus(), 0)
 }
 watch(() => m.focusReq.n, () => { if (m.focusReq.target === 'terminal') focusFocused() })
-watch(() => [m.state.shownId, m.shownLayout?.focused], () => focusFocused())
+watch(() => `${m.state.shownId}|${m.shownLayout?.focused ?? ''}`, () => focusFocused())
 
 function dividerStyle(d: DividerDTO) {
   const t = 6

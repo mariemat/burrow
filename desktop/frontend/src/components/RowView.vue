@@ -72,5 +72,5 @@ function cancel() { if (finished) return; finished = true; m.renamingId = '' }
 .line2 { display: flex; gap: 6px; font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; }
 .badge { font-weight: 500; }
 .badge.mode { opacity: .85; }
-.cwd { overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.cwd { overflow: hidden; text-overflow: ellipsis; }
 </style>
