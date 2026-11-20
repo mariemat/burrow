@@ -1,0 +1,10 @@
+:root { --bg: #1e1e1e; --sidebar: #252526; --border: #333; --fg: #ddd; --selected-bg: #2d3b55; --selected-border: #4d78cc; }
+html, body, #app { height: 100%; margin: 0; background: var(--bg); color: var(--fg);
+  font: 13px -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; }
+.layout { display: flex; height: 100%; }
+.sidebar { width: 200px; flex: none; background: var(--sidebar); border-right: 1px solid var(--border); padding: 8px; box-sizing: border-box; }
+.sidebar h3 { margin: 4px 0 8px; font-size: 11px; text-transform: uppercase; opacity: .6; }
+.sidebar .item { padding: 5px 8px; border-radius: 5px; border: 1px solid transparent; cursor: default; }
+.sidebar .item.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+.main { flex: 1; min-width: 0; display: flex; }
+.pane { flex: 1; min-width: 0; padding: 4px; box-sizing: border-box; }
