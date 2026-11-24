@@ -2,6 +2,8 @@
 
 Native macOS session manager for Claude Code: a sidebar of live and past sessions next to real Ghostty terminal surfaces (resume, split companion shells, hook-driven state, approval notifications). See `SPEC.md`.
 
+To commit and push changes, see `CONTRIBUTING.md`.
+
 ## Build and run
 
 Requires macOS 14+, Command Line Tools with Swift 6 (no Xcode needed).
