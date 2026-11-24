@@ -1,7 +1,9 @@
 # burrow
 
-- Build with `make` (runs `scripts/bundle.sh release`), not a bare `swift build`: the user launches
-  `build/burrow.app` from the Dock, and only the bundle script refreshes it.
+- The app is the Wails project in `desktop/` (Go backend + Vue frontend). There is no Swift code anymore.
+- Build and check through `desktop/Makefile`, e.g. `make -C desktop`, `make -C desktop test`,
+  `make -C desktop windows`. It sets PATH (wails), GOOS and the `webkit2_41` tag itself, so don't
+  prefix commands with env vars.
 - Never quit or relaunch burrow yourself: it hosts the user's live Claude sessions. Ask them to
-  quit (⌘Q) and reopen it.
-- `make test` runs the BurrowCore tests.
+  quit it and reopen it.
+- Commit only when asked; see `CONTRIBUTING.md`.

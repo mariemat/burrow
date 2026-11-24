@@ -1,48 +1,75 @@
 # burrow
 
-Native macOS session manager for Claude Code: a sidebar of live and past sessions next to real Ghostty terminal surfaces (resume, split companion shells, hook-driven state, approval notifications). See `SPEC.md`.
+Session manager for Claude Code, for Linux, macOS and Windows. It shows a sidebar of live and past sessions next to real terminal panes. You can resume sessions, split companion shells, and see each session's state from Claude Code hooks.
+
+It is built with [Wails](https://wails.io): a Go backend (`desktop/`) and a Vue frontend (`desktop/frontend/`). Each terminal pane is a [ghostty-web](https://github.com/coder/ghostty-web) emulator. The Go side runs the pane's shell on a pseudo-terminal (go-pty: Unix pty, or ConPTY on Windows) and streams it to the frontend over a WebSocket.
 
 To commit and push changes, see `CONTRIBUTING.md`.
 
 ## Build and run
 
-Requires macOS 14+, Command Line Tools with Swift 6 (no Xcode needed).
+Requires Go 1.26, Node 22 and Wails v2 (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`). On Linux you also need the GTK 3 and WebKit2GTK dev packages. On Windows you need WebView2, which ships with Windows 10 and 11.
 
 ```sh
-make                         # release build of build/burrow.app (`make debug` for debug, `make run` to also open it)
-open build/burrow.app
+cd desktop/frontend && npm install && cd ..
+make              # builds build/bin/Burrow and build/bin/burrow-hook
+build/bin/Burrow
 ```
 
-Use `make` rather than `swift build`: only the bundle script refreshes `build/burrow.app`, which is what the Dock icon launches.
+| Target | What it does |
+|---|---|
+| `make` | builds for this OS. Adds `-tags webkit2_41` on Linux when only webkit2gtk 4.1 is installed |
+| `make test` | runs the Go tests |
+| `make vet` | runs `go vet` |
+| `make windows` | runs `go vet` for Windows, then builds `Burrow.exe` and `burrow-hook.exe` |
+| `make package-windows` | builds the Windows installer `build/bin/Burrow-amd64-installer.exe`, which includes `burrow-hook.exe`. Needs NSIS (`apt install nsis`) |
+| `make frontend` | type-checks and builds the frontend only |
+| `make install` | Linux: adds Burrow to the app menu and the dock |
 
-`bundle.sh` fetches the pinned GhosttyKit.xcframework into `vendor/` (sha256 verified, gitignored), builds, assembles `build/burrow.app` (icon, Info.plist, `burrow-hook` in `Contents/MacOS`), and codesigns it with the local dev identity `burrow-dev` (create once with `scripts/make-dev-cert.sh`; a stable signature keeps macOS privacy approvals across rebuilds). **Dev only**: for any build you distribute, set `BURROW_SIGN_IDENTITY` to a real identity (e.g. Developer ID). `swift test` runs the BurrowCore tests.
-
-## CLI: import cmux names
-
-Workspace names you give in cmux live only in cmux; Claude Code sessions there keep auto names like `empty-96`. `burrow import-cmux-names` copies each cmux workspace name onto the Claude session running in it, using the same transcript record `/rename` writes. Details: [docs/cmux-import.md](docs/cmux-import.md).
-
-```sh
-scripts/bundle.sh && scripts/install-cli.sh   # links ~/.local/bin/burrow
-burrow import-cmux-names --dry-run            # preview first
-burrow import-cmux-names                      # shows the plan, asks y/N
-```
+`go build` and `go test` need `frontend/dist` because the app embeds it with `go:embed`. Run `make frontend` or `make` once first.
 
 ## Hooks
 
-Menu: Session > "Install Claude Code hooks". Adds entries to `~/.claude/settings.json` (timestamped backup first) pointing at the absolute path of the bundled `burrow-hook`. Run it again to remove. Without hooks burrow still works but state is inferred coarsely. Measured warm latency of `burrow-hook`: about 21 ms median, versus about 17 ms for `/usr/bin/true` (process spawn floor), so no rewrite was needed. Move the app, then reinstall hooks to refresh the path.
+Menu: Settings > "Install Claude Code Hooks…". This adds entries to `~/.claude/settings.json` that point at the absolute path of `burrow-hook`, and it first saves a timestamped backup of the file. Choose the same item again to remove the hooks. Burrow works without hooks, but it then guesses session state less precisely. If you move the app, reinstall the hooks so they point at the new path.
 
 ## Keys
 
-⌘N new session, ⌘P search, ↑/↓/Enter navigate, ⌘1-9 starred, ⌘S star, ⌘R rename, ⌘D / ⌘⇧D split right/down, ⌘⌥arrows move pane focus, ⌘W close focused shell. Optional extra Ghostty config: `~/.config/burrow/ghostty.conf`.
+Cmd on macOS, Ctrl elsewhere.
+
+| Keys | Action |
+|---|---|
+| N | new session |
+| P | find a session |
+| L | focus the session list |
+| Esc | focus the terminal |
+| R | rename |
+| S | star |
+| 1–9 | open a starred session |
+| D | split right |
+| Shift+D | split down |
+| Alt+arrows | move pane focus |
+| W | close the focused shell |
+| Ctrl+Cmd+S | toggle the sidebar |
 
 ## Testing aid
 
-`BURROW_CONTROL_FILE=/path/ctl` makes the app execute one command per line appended to that file (results in `ctl.out`): `new open select splitright splitdown closeshell focus type enter keys keycmd search scope group star rename import state rows quit`. Other env: `BURROW_CLAUDE_DIR`, `BURROW_STATE_DIR`, `BURROW_SETTINGS_FILE`, `BURROW_NO_ACTIVATE`.
+`scripts/seed-isolated.sh` (in `desktop/`) creates a throwaway Claude directory with sample sessions and a stub `claude`, so testing never touches your real data. Load it with `eval "$(scripts/seed-isolated.sh)"`, then start the app.
+
+`BURROW_CONTROL_FILE=/path/ctl` makes the app run each command line appended to that file.
+
+Other environment variables:
+
+| Variable | What it sets |
+|---|---|
+| `BURROW_CLAUDE_DIR` | the Claude data directory |
+| `BURROW_STATE_DIR` | Burrow's own state directory |
+| `BURROW_SETTINGS_FILE` | the Claude settings file the hooks are installed into |
+| `BURROW_CLAUDE_BIN` | the `claude` binary to run |
+| `BURROW_HOOK_BIN` | the `burrow-hook` binary |
 
 ## Known limitations
 
-- Panes start a login shell and type `claude --resume ID` (not `exec`), so a pane stays a shell after claude exits.
-- Quitting burrow (with a modal sheet open, quit may need the sheet dismissed) can leave claude processes running; they show as live elsewhere and are moved back on open. Layouts are restored when a session is reopened.
-- Import-from-elsewhere terminates the old process (SIGTERM) and resumes in a new pane; unsent input there is lost.
-- Dev builds are signed with a self-signed `burrow-dev` identity (not distributable); notifications need the app to have been granted permission on first launch.
-- No tabs/multiple windows; no drag-reordering of panes; text selection/IME follow Ghostty defaults, lightly tested.
+- Each pane accepts only one WebSocket client.
+- Closing a pane kills its process.
+- Not implemented yet: notifications when a session needs approval, OSC 7, and find in page.
+- Not tested on Windows yet. The code passes `go vet` for Windows.

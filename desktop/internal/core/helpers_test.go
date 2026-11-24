@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// The Swift suite's fixtures are reused in place.
-const fixturesDir = "../../../Tests/BurrowCoreTests/Fixtures"
+const fixturesDir = "testdata"
 
 func fixture(t testing.TB, name string) string {
 	t.Helper()
