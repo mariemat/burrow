@@ -50,7 +50,7 @@ export interface DestroyPlan {
   uncommitted: number; commits: number; items: string[]; more: number; hasWork: boolean
 }
 export interface HooksInfo { installed: boolean; settingsFile: string; hookBinary: string; binaryExists: boolean }
-export interface AboutInfo { name: string; version: string; author: string; logFile: string; claudeDir: string; stateDir: string }
+export interface AboutInfo { name: string; version: string; author: string; logFile: string; claudeDir: string; stateDir: string; icon: string }
 
 export type Dialog =
   | { kind: 'destroy'; plan: DestroyPlan }

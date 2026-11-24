@@ -317,6 +317,7 @@ export namespace main {
 	    logFile: string;
 	    claudeDir: string;
 	    stateDir: string;
+	    icon: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new About(source);
@@ -330,6 +331,7 @@ export namespace main {
 	        this.logFile = source["logFile"];
 	        this.claudeDir = source["claudeDir"];
 	        this.stateDir = source["stateDir"];
+	        this.icon = source["icon"];
 	    }
 	}
 

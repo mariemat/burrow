@@ -113,6 +113,7 @@ async function toggleHooks() {
       </template>
       <!-- About -->
       <template v-else-if="m.dialog.kind === 'about' && about">
+        <img class="about-icon" :src="about.icon" alt="" />
         <h3>{{ about.name }} {{ about.version }}</h3>
         <p class="muted">{{ about.author }}</p>
         <p class="mono muted">log: {{ about.logFile }}<br />claude: {{ about.claudeDir }}<br />state: {{ about.stateDir }}</p>
@@ -132,6 +133,7 @@ async function toggleHooks() {
 .scrim { position: fixed; inset: 0; background: #0007; display: flex; align-items: center; justify-content: center; z-index: 100; }
 .dlg { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; width: 460px; max-width: 90vw; box-shadow: 0 10px 40px #000a; user-select: text; }
 h3 { margin: 0 0 8px; font-size: 15px; }
+.about-icon { display: block; width: 128px; height: 128px; margin: 0 auto 12px; }
 h3.crit, .crit { color: var(--red); }
 p { margin: 6px 0; line-height: 1.4; }
 .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -172,12 +173,14 @@ type About struct {
 	LogFile   string `json:"logFile"`
 	ClaudeDir string `json:"claudeDir"`
 	StateDir  string `json:"stateDir"`
+	Icon      string `json:"icon"` // data: URL of the app icon
 }
 
 func (a *App) GetAbout() About {
 	p := core.DefaultPaths()
 	return About{Name: AppName, Version: Version, Author: "", LogFile: LogFilePath(logName),
-		ClaudeDir: p.ClaudeDir, StateDir: p.AppSupportDir}
+		ClaudeDir: p.ClaudeDir, StateDir: p.AppSupportDir,
+		Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(aboutIconBytes)}
 }
 
 func (a *App) GetState() model.UIState {

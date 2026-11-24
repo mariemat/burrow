@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
 )
 
@@ -44,6 +45,9 @@ func main() {
 		OnShutdown:       app.shutdown,
 		Menu:             app.buildAppMenu(),
 		Bind:             []interface{}{app},
+		// Linux has no bundle: the window icon is set here, and ProgramName is the WM_CLASS /
+		// Wayland app id that the launcher's burrow.desktop (StartupWMClass) matches for the dock icon.
+		Linux: &linux.Options{Icon: aboutIconBytes, ProgramName: "burrow"},
 		Mac: &mac.Options{
 			TitleBar:   mac.TitleBarDefault(),
 			Appearance: mac.NSAppearanceNameDarkAqua,
