@@ -28,7 +28,8 @@ export async function createTerminal(): Promise<TermAdapter> {
   await initTerminalEngine()
   const term = new Terminal({
     fontSize: 13,
-    fontFamily: 'Menlo, Monaco, "SF Mono", monospace',
+    // macOS, then Windows, then Linux, then the generic fallback.
+    fontFamily: 'Menlo, Monaco, "SF Mono", "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Ubuntu Mono", monospace',
     cursorBlink: true,
     scrollback: 10000,
     theme: { background: '#1e1e1e', foreground: '#d4d4d4' },

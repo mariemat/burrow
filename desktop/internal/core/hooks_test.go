@@ -256,3 +256,20 @@ func TestFooterMode(t *testing.T) {
 		t.Errorf("bottom-most must win, got %q", got)
 	}
 }
+
+func TestHookCommand(t *testing.T) {
+	for _, c := range []struct{ path, goos, want string }{
+		{"/opt/burrow/burrow-hook", "linux", "/opt/burrow/burrow-hook"},
+		{"/Applications/My Apps/burrow.app/Contents/MacOS/burrow-hook", "darwin", `"/Applications/My Apps/burrow.app/Contents/MacOS/burrow-hook"`},
+		{`C:\Tools\burrow-hook.exe`, "windows", "C:/Tools/burrow-hook.exe"},
+		{`C:\Program Files\Burrow\burrow-hook.exe`, "windows", `"C:/Program Files/Burrow/burrow-hook.exe"`},
+	} {
+		got := hookCommand(c.path, c.goos)
+		if got != c.want {
+			t.Errorf("hookCommand(%q, %s) = %q, want %q", c.path, c.goos, got, c.want)
+		}
+		if !isOurHook(got) {
+			t.Errorf("isOurHook(%q) = false", got)
+		}
+	}
+}

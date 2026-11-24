@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -37,11 +38,20 @@ type InstallResult struct {
 }
 
 func NewHookInstaller(settingsFile, hookBinary string) HookInstaller {
-	cmd := hookBinary
-	if strings.Contains(cmd, " ") {
-		cmd = `"` + cmd + `"`
+	return HookInstaller{SettingsFile: settingsFile, HookCommand: hookCommand(hookBinary, runtime.GOOS), TimeoutSeconds: 5}
+}
+
+// hookCommand is the command string written to settings.json. On Windows the path uses forward
+// slashes: Claude Code runs hooks through Git Bash there, which would eat unquoted backslashes,
+// and cmd/PowerShell accept forward slashes too. A path with a space is double-quoted.
+func hookCommand(path, goos string) string {
+	if goos == "windows" {
+		path = strings.ReplaceAll(path, `\`, "/")
 	}
-	return HookInstaller{SettingsFile: settingsFile, HookCommand: cmd, TimeoutSeconds: 5}
+	if strings.Contains(path, " ") {
+		return `"` + path + `"`
+	}
+	return path
 }
 
 func isOurHook(command string) bool {
