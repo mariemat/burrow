@@ -31,9 +31,12 @@ outil sans TTY (il échoue avec `ssh_askpass: ... No such file or directory`).
    ```
 2. **Compiler et tester avant de committer** (app Wails dans `desktop/`) :
    ```
-   cd desktop && scripts/build.sh -tags webkit2_41   # Linux (webkit2gtk 4.1)
-   cd desktop && scripts/build.sh                    # macOS
+   make -C desktop            # build pour cet OS (ajoute -tags webkit2_41 tout seul si besoin)
+   make -C desktop test       # tests Go
+   make -C desktop windows    # vérif + build Windows (Burrow.exe)
    ```
+   `make -C desktop help` liste les cibles. Le Makefile ajoute `$(go env GOPATH)/bin` au PATH
+   pour trouver `wails`.
    Puis quitter Burrow et le rouvrir pour essayer le changement.
 3. **N'ajouter que les fichiers du changement.** Vérifier avec `git status` / `git diff`, puis :
    ```
