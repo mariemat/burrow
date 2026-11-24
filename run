@@ -1,0 +1,3 @@
+#!/bin/sh
+# Starts the built app (build it first with `make -C desktop`). Works from any directory.
+exec "$(dirname "$0")/desktop/build/bin/Burrow" "$@"
