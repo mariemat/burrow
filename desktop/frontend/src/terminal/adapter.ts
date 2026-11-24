@@ -46,10 +46,40 @@ export async function createTerminal(): Promise<TermAdapter> {
     return false
   })
 
+  // Mouse wheel. ghostty-web turns the wheel into Up/Down arrow keys on the
+  // alternate screen even when the app asked for mouse reports, so a TUI like
+  // Claude Code sees prompt-history navigation instead of a scroll. When mouse
+  // tracking is on, send real wheel reports (SGR 1006, or legacy X10) instead.
+  // Otherwise fall through to ghostty's default (scrollback / arrow keys).
+  const dataCbs: ((d: string) => void)[] = []
+  let host: HTMLElement | null = null
+  let wheelAcc = 0
+  term.attachCustomWheelEventHandler((e) => {
+    if (!term.hasMouseTracking()) { wheelAcc = 0; return false }
+    const rect = host?.getBoundingClientRect()
+    const cellH = rect && term.rows ? rect.height / term.rows : 20
+    const lines = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY
+      : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? e.deltaY * term.rows
+      : e.deltaY / cellH
+    wheelAcc += lines
+    const n = Math.trunc(wheelAcc)
+    if (n === 0) return true
+    wheelAcc -= n
+    const col = rect ? Math.min(term.cols, Math.max(1, Math.floor((e.clientX - rect.left) / (rect.width / term.cols)) + 1)) : 1
+    const row = rect ? Math.min(term.rows, Math.max(1, Math.floor((e.clientY - rect.top) / cellH) + 1)) : 1
+    const btn = n < 0 ? 64 : 65 // 64 = wheel up, 65 = wheel down
+    const report = term.getMode(1006)
+      ? `\x1b[<${btn};${col};${row}M`
+      : `\x1b[M${String.fromCharCode(32 + btn, 32 + Math.min(col, 223), 32 + Math.min(row, 223))}`
+    const seq = report.repeat(Math.min(Math.abs(n), 10))
+    for (const cb of dataCbs) cb(seq)
+    return true
+  })
+
   return {
-    open: (el) => { term.open(el); fitAddon.fit(); fitAddon.observeResize() },
+    open: (el) => { host = el; term.open(el); fitAddon.fit(); fitAddon.observeResize() },
     write: (d) => term.write(d),
-    onData: (cb) => { term.onData(cb) },
+    onData: (cb) => { dataCbs.push(cb); term.onData(cb) },
     onResize: (cb) => { term.onResize(({ cols, rows }) => cb(cols, rows)) },
     fit: () => fitAddon.fit(),
     focus: () => term.focus(),
