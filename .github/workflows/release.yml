@@ -1,12 +1,10 @@
 # Builds Burrow for macOS, Linux and Windows and publishes the result as a GitHub Release.
-# Trigger: push a tag like v0.1.0 (git tag v0.1.0 && git push github v0.1.0), or run it by hand from the
-# Actions tab (builds the artifacts only, no release).
+# Trigger: push a tag like v0.1.0 (git tag v0.1.0 && git push github v0.1.0). Nothing else runs it.
 name: release
 
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
 permissions:
   contents: write
