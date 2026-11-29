@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createTerminal, type TermAdapter } from '@/terminal/adapter'
+import { SavePastedImage } from '@wailsjs/go/main/App'
 
 const props = defineProps<{ wsUrl: string; active: boolean }>()
 const emit = defineEmits<{ exit: [code: number] }>()
@@ -15,11 +16,37 @@ function sendResize(cols: number, rows: number) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'resize', cols, rows }))
 }
 
+const IMAGE_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }
+
+// Pasting an image: the terminal emulator only understands text, so an image on the clipboard would be
+// dropped. Save it to a temp file and paste its path instead; Claude Code attaches image paths as images.
+async function onPaste(e: ClipboardEvent) {
+  const cd = e.clipboardData
+  if (!cd || cd.getData('text/plain')) return // text (or text + image): normal paste
+  const file = Array.from(cd.items).find((i) => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile()
+  if (!file) return
+  e.preventDefault()
+  e.stopPropagation()
+  try {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const r = new FileReader()
+      r.onload = () => resolve(r.result as string)
+      r.onerror = () => reject(r.error)
+      r.readAsDataURL(file)
+    })
+    const path = await SavePastedImage(dataUrl.slice(dataUrl.indexOf(',') + 1), IMAGE_EXT[file.type] ?? 'png')
+    term?.paste(path + ' ')
+  } catch (err) {
+    console.error('image paste failed', err)
+  }
+}
+
 onMounted(async () => {
   const t = await createTerminal()
   if (disposed || !host.value) { t.dispose(); return }
   term = t
   t.open(host.value)
+  host.value.addEventListener('paste', onPaste, true)
   t.onData((d) => { if (ws?.readyState === WebSocket.OPEN) ws.send(enc.encode(d)) })
   t.onResize(sendResize)
 
@@ -37,6 +64,7 @@ watch(() => props.active, (a) => { if (a) term?.focus() })
 
 onBeforeUnmount(() => {
   disposed = true
+  host.value?.removeEventListener('paste', onPaste, true)
   ws?.close()
   term?.dispose()
 })

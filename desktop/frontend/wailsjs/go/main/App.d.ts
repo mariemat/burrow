@@ -44,6 +44,8 @@ export function Rename(arg1:string,arg2:string):Promise<void>;
 
 export function ResumeIn(arg1:string,arg2:string):Promise<void>;
 
+export function SavePastedImage(arg1:string,arg2:string):Promise<string>;
+
 export function Select(arg1:string,arg2:boolean):Promise<void>;
 
 export function SetFilter(arg1:string):Promise<void>;

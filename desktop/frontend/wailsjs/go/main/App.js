@@ -82,6 +82,10 @@ export function ResumeIn(arg1, arg2) {
   return window['go']['main']['App']['ResumeIn'](arg1, arg2);
 }
 
+export function SavePastedImage(arg1, arg2) {
+  return window['go']['main']['App']['SavePastedImage'](arg1, arg2);
+}
+
 export function Select(arg1, arg2) {
   return window['go']['main']['App']['Select'](arg1, arg2);
 }

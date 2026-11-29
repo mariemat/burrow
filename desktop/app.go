@@ -233,6 +233,41 @@ func (a *App) PickDirectory(start string) (string, error) {
 	return wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{Title: "Choose Directory", DefaultDirectory: start})
 }
 
+// SavePastedImage stores an image pasted into a terminal pane (base64 data, ext = png/jpg/gif/webp) in a
+// private temp directory and returns its path. The frontend pastes that path into the pane, which Claude
+// Code turns into an image attachment. Files older than a day are pruned on every call.
+func (a *App) SavePastedImage(dataB64, ext string) (string, error) {
+	const maxBytes = 50 << 20
+	switch ext {
+	case "png", "jpg", "gif", "webp":
+	default:
+		ext = "png"
+	}
+	if base64.StdEncoding.DecodedLen(len(dataB64)) > maxBytes {
+		return "", fmt.Errorf("pasted image is larger than %d MB", maxBytes>>20)
+	}
+	raw, err := base64.StdEncoding.DecodeString(dataB64)
+	if err != nil {
+		return "", fmt.Errorf("decode pasted image: %w", err)
+	}
+	dir := filepath.Join(os.TempDir(), "burrow-paste")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	if old, err := os.ReadDir(dir); err == nil {
+		for _, e := range old {
+			if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > 24*time.Hour {
+				_ = os.Remove(filepath.Join(dir, e.Name()))
+			}
+		}
+	}
+	path := filepath.Join(dir, fmt.Sprintf("paste-%d.%s", time.Now().UnixNano(), ext))
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
 // ---- control channel -------------------------------------------------------------------------------
 
 func (a *App) execControl(line string) string {
