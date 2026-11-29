@@ -2,9 +2,35 @@
 
 Session manager for Claude Code, for Linux, macOS and Windows. It shows a sidebar of live and past sessions next to real terminal panes. You can resume sessions, split companion shells, and see each session's state from Claude Code hooks.
 
-It is built with [Wails](https://wails.io): a Go backend (`desktop/`) and a Vue frontend (`desktop/frontend/`). Each terminal pane is a [ghostty-web](https://github.com/coder/ghostty-web) emulator. The Go side runs the pane's shell on a pseudo-terminal (go-pty: Unix pty, or ConPTY on Windows) and streams it to the frontend over a WebSocket.
+It is built with [Wails](https://wails.io): a Go backend (`desktop/`) and a Vue frontend (`desktop/frontend/`). Each terminal pane is an [xterm.js](https://xtermjs.org) emulator. The Go side runs the pane's shell on a pseudo-terminal (go-pty: Unix pty, or ConPTY on Windows) and streams it to the frontend over a WebSocket.
 
 To commit and push changes, see `CONTRIBUTING.md`.
+
+## Download
+
+Get the latest build from the **[latest release](https://github.com/mariemat/burrow/releases/latest)**. Pick the file for your system:
+
+| System | File |
+|---|---|
+| macOS (Intel and Apple Silicon) | `Burrow-<version>-macos-universal.zip` |
+| Linux (x86-64) | `Burrow-<version>-linux-amd64.tar.gz` |
+| Windows | `Burrow-<version>-windows-amd64-installer.exe` (installer) or `Burrow-<version>-windows-amd64.zip` (portable) |
+
+`SHA256SUMS.txt` on the release lists the checksums. All builds are unsigned.
+
+**macOS with Homebrew:**
+
+```sh
+brew tap mariemat/tap
+brew trust --cask mariemat/tap/burrow
+brew install --cask burrow
+```
+
+Without Homebrew, unzip and move `Burrow.app` to Applications. The first time, right-click it and choose Open, or run `xattr -dr com.apple.quarantine Burrow.app`.
+
+**Linux:** needs GTK 3 and WebKit2GTK 4.1 (`sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0`). Unpack the archive and run `./Burrow`; keep `burrow-hook` next to it.
+
+**Windows:** SmartScreen may warn about an unknown publisher. Choose "More info", then "Run anyway".
 
 ## Build and run
 
