@@ -4,6 +4,8 @@ A session manager for [Claude Code](https://claude.com/claude-code). Burrow keep
 
 Runs on macOS, Linux and Windows.
 
+![Burrow with a live Claude Code session and the session list](docs/screenshots/main.png)
+
 ## Features
 
 - **All your sessions in one place.** Live and past sessions, grouped by project, searchable, with star and rename.
@@ -59,6 +61,8 @@ Each release has a `SHA256SUMS.txt` with the checksum of every file.
 - **Resume a past session:** click it in the sidebar.
 - **Find a session:** `P`. The Live, History and All tabs filter the list.
 - **Split:** `D` opens a shell to the right, `Shift+D` below.
+
+![A session with a companion shell split to the right](docs/screenshots/split.png)
 
 The shortcut modifier is `Cmd` on macOS and `Ctrl` elsewhere.
 
