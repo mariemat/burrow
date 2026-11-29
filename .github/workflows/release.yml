@@ -1,0 +1,125 @@
+# Builds Burrow for macOS, Linux and Windows and publishes the result as a GitHub Release.
+# Trigger: push a tag like v0.1.0 (git tag v0.1.0 && git push github v0.1.0), or run it by hand from the
+# Actions tab (builds the artifacts only, no release).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WAILS_VERSION: v2.12.0
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: macos
+          - os: ubuntu-24.04
+            name: linux
+          - os: windows-2022
+            name: windows
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/frontend/package-lock.json
+
+      - name: Linux build dependencies
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Windows installer tooling
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      - name: Install wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+
+      - name: Version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        env:
+          LDFLAGS: -X main.Version=${{ steps.v.outputs.version }}
+        run: |
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          case "${{ matrix.name }}" in
+            macos)
+              scripts/build.sh -platform darwin/universal -ldflags "$LDFLAGS"
+              # build.sh built the hook for the runner's arch only: make it universal like the app.
+              for a in arm64 amd64; do GOARCH=$a go build -o "build/bin/hook-$a" ./cmd/burrow-hook; done
+              lipo -create -output build/bin/burrow-hook build/bin/hook-arm64 build/bin/hook-amd64
+              rm build/bin/hook-arm64 build/bin/hook-amd64
+              cp build/bin/burrow-hook build/bin/Burrow.app/Contents/MacOS/ ;;
+            linux)   scripts/build.sh -tags webkit2_41 -ldflags "$LDFLAGS" ;;
+            windows) scripts/build.sh -platform windows/amd64 -nsis -ldflags "$LDFLAGS" ;;
+          esac
+
+      - name: Package
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          mkdir -p ../dist
+          cd build/bin
+          case "${{ matrix.name }}" in
+            macos)
+              ditto -c -k --keepParent Burrow.app "../../../dist/Burrow-$V-macos-universal.zip" ;;
+            linux)
+              tar -czf "../../../dist/Burrow-$V-linux-amd64.tar.gz" Burrow burrow-hook ;;
+            windows)
+              7z a "../../../dist/Burrow-$V-windows-amd64.zip" Burrow.exe burrow-hook.exe
+              cp Burrow-amd64-installer.exe "../../../dist/Burrow-$V-windows-amd64-installer.exe" ;;
+          esac
+          ls -l ../../../dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burrow-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist && sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Burrow ${GITHUB_REF_NAME#v}" \
+            --generate-notes ./*
