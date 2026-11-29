@@ -1,8 +1,10 @@
 package core
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,17 +20,32 @@ const (
 	TailLimit = 128 << 10
 )
 
-// ScanTranscript returns nil if the file cannot be read.
+// ScanTranscript returns nil if the file cannot be read. Transcripts can be gigabytes, so only the head and
+// tail windows are held in memory; the titles are found by streaming the file line by line.
 func ScanTranscript(path string) *HistoryEntry {
-	buf, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil
+	}
+	size := info.Size()
+	head := make([]byte, min(size, HeadLimit))
+	if _, err := io.ReadFull(f, head); err != nil {
+		return nil
+	}
+	tail := make([]byte, min(size, TailLimit))
+	if _, err := f.ReadAt(tail, size-int64(len(tail))); err != nil {
 		return nil
 	}
 	base := filepath.Base(path)
 	e := &HistoryEntry{SessionID: strings.TrimSuffix(base, filepath.Ext(base)), Path: path, TitleSource: TitleNone}
-	scanHead(buf, e)
-	scanTail(buf, e)
-	t := scanTitles(buf)
+	scanHead(head, e)
+	scanTail(tail, e)
+	t := scanTitles(f)
 	e.CustomTitle, e.AITitle, e.PermissionMode = t["custom"], t["ai"], t["mode"]
 	switch {
 	case e.CustomTitle != "":
@@ -146,32 +163,36 @@ var markers = []struct{ key, typ, field, needle string }{
 	{"mode", "permission-mode", "permissionMode", `"type":"permission-mode"`},
 }
 
-func scanTitles(buf []byte) map[string]string {
+// scanTitles streams the file once (constant memory) and keeps the last record of each kind that parses.
+// Lines over 64 KB are skipped, as they never hold these small records.
+func scanTitles(f *os.File) map[string]string {
 	res := map[string]string{}
-	for _, m := range markers {
-		needle := []byte(m.needle)
-		limit := len(buf)
-		// Walk back through hits until a line really parses as that record (latest wins).
-		for limit > 0 {
-			h := bytes.LastIndex(buf[:limit], needle)
-			if h < 0 {
-				break
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return res
+	}
+	r := bufio.NewReaderSize(f, 256<<10)
+	for {
+		line, err := r.ReadSlice('\n')
+		if err == bufio.ErrBufferFull { // oversized line: drop the rest of it
+			for err == bufio.ErrBufferFull {
+				_, err = r.ReadSlice('\n')
 			}
-			ls := bytes.LastIndexByte(buf[:h], '\n') + 1
-			le := len(buf)
-			if i := bytes.IndexByte(buf[h:], '\n'); i >= 0 {
-				le = h + i
-			}
-			if le-ls < 64<<10 {
-				if o := parseObj(buf[ls:le]); o != nil && o["type"] == m.typ {
+			line = nil
+		}
+		if len(line) > 0 && len(line) < 64<<10 {
+			for _, m := range markers {
+				if !bytes.Contains(line, []byte(m.needle)) {
+					continue
+				}
+				if o := parseObj(line); o != nil && o["type"] == m.typ {
 					if t, ok := o[m.field].(string); ok {
 						res[m.key] = t
-						break
 					}
 				}
 			}
-			limit = ls // earlier hits only (a line can hold several needles; none matter if the line failed)
+		}
+		if err != nil {
+			return res
 		}
 	}
-	return res
 }

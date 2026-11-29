@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bufio"
 	"bytes"
 	"fmt"
 	"os"
@@ -35,12 +36,23 @@ var worktreeStateNeedle = []byte(`"worktree-state"`)
 // used a worktree, or exited it: Claude then records `"worktreeSession":null`). Records naming another
 // session are ignored.
 func ReadSessionWorktree(transcript, sessionID string) *SessionWorktree {
-	data, err := os.ReadFile(transcript)
+	f, err := os.Open(transcript)
 	if err != nil {
 		return nil
 	}
+	defer f.Close()
 	var last *SessionWorktree
-	for _, line := range bytes.Split(data, []byte{'\n'}) {
+	// Stream: transcripts can be gigabytes. Lines that overflow the buffer are far over the 8 KB limit anyway.
+	r := bufio.NewReaderSize(f, 64<<10)
+	for {
+		line, rerr := r.ReadSlice('\n')
+		for rerr == bufio.ErrBufferFull {
+			line = nil
+			_, rerr = r.ReadSlice('\n')
+		}
+		if len(line) == 0 && rerr != nil {
+			break
+		}
 		if len(line) == 0 || len(line) >= 8192 || !bytes.Contains(line, worktreeStateNeedle) {
 			continue
 		}
@@ -59,10 +71,10 @@ func ReadSessionWorktree(transcript, sessionID string) *SessionWorktree {
 		}
 		p, ok1 := w["worktreePath"].(string)
 		b, ok2 := w["worktreeBranch"].(string)
-		r, ok3 := w["originalCwd"].(string)
+		rr, ok3 := w["originalCwd"].(string)
 		if sid == sessionID && ok1 && ok2 && ok3 {
 			base, _ := w["originalHeadCommit"].(string)
-			last = &SessionWorktree{Path: p, Branch: b, Repo: r, BaseCommit: base}
+			last = &SessionWorktree{Path: p, Branch: b, Repo: rr, BaseCommit: base}
 		}
 	}
 	return last
