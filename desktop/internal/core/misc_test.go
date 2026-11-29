@@ -234,6 +234,9 @@ func skipWithoutGit(t *testing.T) {
 	}
 }
 
+// jsq escapes backslashes so a Windows path can be pasted into a JSON string literal.
+func jsq(s string) string { return strings.ReplaceAll(s, `\`, `\\`) }
+
 func TestWorktree(t *testing.T) {
 	skipWithoutGit(t)
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
@@ -254,7 +257,7 @@ func TestWorktree(t *testing.T) {
 	sh(repo, "worktree", "lock", "--reason", "claude session", wt)
 	tr := filepath.Join(repo, "t.jsonl")
 	writeFile(t, tr, `{"type":"user","message":"hi"}`+"\n"+
-		`{"type":"worktree-state","worktreeSession":{"originalCwd":"`+repo+`","worktreePath":"`+wt+`","worktreeName":"probe","worktreeBranch":"worktree-probe","originalHeadCommit":"`+base+`","sessionId":"S1"}}`)
+		`{"type":"worktree-state","worktreeSession":{"originalCwd":"`+jsq(repo)+`","worktreePath":"`+jsq(wt)+`","worktreeName":"probe","worktreeBranch":"worktree-probe","originalHeadCommit":"`+base+`","sessionId":"S1"}}`)
 
 	if ReadSessionWorktree(tr, "S2") != nil {
 		t.Error("record belongs to another session")

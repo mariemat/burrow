@@ -19,6 +19,9 @@ type fakeTerms struct {
 	killed  []string
 }
 
+// jsq escapes backslashes so a Windows path can be pasted into a JSON string literal.
+func jsq(s string) string { return strings.ReplaceAll(s, `\`, `\\`) }
+
 func newFake() *fakeTerms {
 	return &fakeTerms{started: map[string]string{}, written: map[string]string{}}
 }
@@ -188,7 +191,7 @@ func TestDestroyWithAndWithoutWorktree(t *testing.T) {
 		base = git(t, proj, "rev-parse", "HEAD")
 		wt = filepath.Join(proj, ".claude", "worktrees", "probe")
 		git(t, proj, "worktree", "add", "-q", "-b", "worktree-probe", wt)
-		return `{"type":"worktree-state","worktreeSession":{"originalCwd":"` + proj + `","worktreePath":"` + wt +
+		return `{"type":"worktree-state","worktreeSession":{"originalCwd":"` + jsq(proj) + `","worktreePath":"` + jsq(wt) +
 			`","worktreeName":"probe","worktreeBranch":"worktree-probe","originalHeadCommit":"` + base + `","sessionId":"` + sid + `"}}` + "\n"
 	}
 	e := newEnv(t, mk, nil)
@@ -244,7 +247,7 @@ func TestDestroyKeepsWorktreeUsedByOtherSession(t *testing.T) {
 		base := git(t, proj, "rev-parse", "HEAD")
 		wt = filepath.Join(proj, "wt")
 		git(t, proj, "worktree", "add", "-q", "-b", "wtb", wt)
-		return `{"type":"worktree-state","worktreeSession":{"originalCwd":"` + proj + `","worktreePath":"` + wt +
+		return `{"type":"worktree-state","worktreeSession":{"originalCwd":"` + jsq(proj) + `","worktreePath":"` + jsq(wt) +
 			`","worktreeBranch":"wtb","originalHeadCommit":"` + base + `","sessionId":"` + sid + `"}}` + "\n"
 	}
 	e := newEnv(t, mk, nil)
