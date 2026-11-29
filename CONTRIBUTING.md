@@ -1,60 +1,57 @@
-# Committer dans burrow
+# Contributing to Burrow
 
-## Une fois par machine
+## Once per machine
 
-Identité git (sans elle, `git commit` échoue avec « Author identity unknown ») :
+Set your git identity (without it, `git commit` fails with "Author identity unknown"):
 
-```
-git config user.name  "Ton Nom"
-git config user.email "toi@example.com"
-```
-
-Sans `--global`, la config ne vaut que pour ce dépôt.
-
-Accès au remote `origin` (`git@example.com:burrow.git`, en SSH). Installe ta clé sur le serveur
-pour ne plus taper de mot de passe :
-
-```
-ssh-keygen -t ed25519            # si tu n'as pas encore de clé
-ssh-copy-id git@example.com
-ssh git@example.com true       # doit passer sans mot de passe
+```sh
+git config user.name  "Your Name"
+git config user.email "you@example.com"
 ```
 
-Sans clé, `git push` demande le mot de passe : lance-le depuis un vrai terminal, pas depuis un
-outil sans TTY (il échoue avec `ssh_askpass: ... No such file or directory`).
+Without `--global`, this applies to this repository only.
 
-## À chaque changement
+## For every change
 
-1. **Une branche par changement**, pas de commit direct sur `main` :
+1. **One branch per change.** Do not commit directly on `main`:
+
+   ```sh
+   git switch -c fix/short-description     # or feat/...
    ```
-   git switch -c fix/description-courte     # ou feat/…
+
+2. **Build and test before committing** (the Wails app lives in `desktop/`):
+
+   ```sh
+   make -C desktop            # builds for this OS (adds -tags webkit2_41 by itself when needed)
+   make -C desktop test       # Go tests
+   make -C desktop windows    # vet and build for Windows (Burrow.exe)
    ```
-2. **Compiler et tester avant de committer** (app Wails dans `desktop/`) :
+
+   `make -C desktop help` lists the targets. The Makefile adds `$(go env GOPATH)/bin` to `PATH` so it finds `wails`.
+   Then quit Burrow and reopen it to try the change.
+
+3. **Add only the files of the change.** Check with `git status` and `git diff`, then:
+
+   ```sh
+   git add path/to/file
    ```
-   make -C desktop            # build pour cet OS (ajoute -tags webkit2_41 tout seul si besoin)
-   make -C desktop test       # tests Go
-   make -C desktop windows    # vérif + build Windows (Burrow.exe)
-   ```
-   `make -C desktop help` liste les cibles. Le Makefile ajoute `$(go env GOPATH)/bin` au PATH
-   pour trouver `wails`.
-   Puis quitter Burrow et le rouvrir pour essayer le changement.
-3. **N'ajouter que les fichiers du changement.** Vérifier avec `git status` / `git diff`, puis :
-   ```
-   git add chemin/du/fichier
-   ```
-   Éviter `git add -A` : le dépôt contient souvent d'autres modifications en cours.
-4. **Message de commit** : préfixe de zone, minuscule, à l'impératif, en anglais (comme l'historique) :
+
+   Avoid `git add -A`: the working tree often has other changes in progress.
+
+4. **Commit message:** an area prefix, lowercase, imperative mood, in English, like the existing history:
+
    ```
    desktop: send mouse-wheel reports when the app enables mouse tracking
 
-   Pourquoi le changement, en quelques lignes si ce n'est pas évident.
+   Why the change, in a few lines if it is not obvious.
    ```
-   Préfixes utilisés : `desktop:` (app Wails), `portable:`, ou le nom du module touché.
-5. **Pousser la branche** :
+
+   Prefixes in use: `desktop:` (the Wails app), `ci:`, `docs:`, `tests:`, or the name of the module you touched.
+
+5. **Push the branch and open a pull request:**
+
+   ```sh
+   git push -u origin fix/short-description
    ```
-   git push -u origin fix/description-courte
-   ```
-6. **Fusionner dans `main`** une fois validé :
-   ```
-   git switch main && git merge --ff-only fix/description-courte && git push
-   ```
+
+6. **Releases** are made by pushing a tag that starts with `v` (for example `v0.2.0`). The `release` workflow then builds macOS, Linux and Windows and publishes a GitHub release.
