@@ -1,24 +1,25 @@
-# burrow
+# Burrow
 
-Session manager for Claude Code, for Linux, macOS and Windows. It shows a sidebar of live and past sessions next to real terminal panes. You can resume sessions, split companion shells, and see each session's state from Claude Code hooks.
+A session manager for [Claude Code](https://claude.com/claude-code). Burrow keeps all your Claude Code sessions in one window: a sidebar of live and past sessions next to real terminal panes. Resume a session with one click, split companion shells beside it, and see which sessions are working, idle or waiting for you.
 
-It is built with [Wails](https://wails.io): a Go backend (`desktop/`) and a Vue frontend (`desktop/frontend/`). Each terminal pane is an [xterm.js](https://xtermjs.org) emulator. The Go side runs the pane's shell on a pseudo-terminal (go-pty: Unix pty, or ConPTY on Windows) and streams it to the frontend over a WebSocket.
+Runs on macOS, Linux and Windows.
 
-To commit and push changes, see `CONTRIBUTING.md`.
+## Features
 
-## Download
+- **All your sessions in one place.** Live and past sessions, grouped by project, searchable, with star and rename.
+- **Real terminals.** Each session runs the real `claude` CLI in a full terminal pane. Nothing is emulated or wrapped.
+- **Splits.** Open companion shells to the right or below a session, and move between panes from the keyboard.
+- **Session state at a glance.** With the optional Claude Code hooks, the sidebar shows whether a session is working, idle or waiting for approval.
+- **Worktree aware.** Closing a session that used a git worktree tells you about uncommitted work before anything is removed.
+- **Image paste.** Paste an image from the clipboard into a pane and Claude Code attaches it.
 
-Get the latest build from the **[latest release](https://github.com/mariemat/burrow/releases/latest)**. Pick the file for your system:
+## Install
 
-| System | File |
-|---|---|
-| macOS (Intel and Apple Silicon) | `Burrow-<version>-macos-universal.zip` |
-| Linux (x86-64) | `Burrow-<version>-linux-amd64.tar.gz` |
-| Windows | `Burrow-<version>-windows-amd64-installer.exe` (installer) or `Burrow-<version>-windows-amd64.zip` (portable) |
+Burrow needs the [Claude Code](https://claude.com/claude-code) CLI (`claude`) on your `PATH`.
 
-`SHA256SUMS.txt` on the release lists the checksums. All builds are unsigned.
+### macOS
 
-**macOS with Homebrew:**
+With [Homebrew](https://brew.sh):
 
 ```sh
 brew tap mariemat/tap
@@ -26,41 +27,40 @@ brew trust --cask mariemat/tap/burrow
 brew install --cask burrow
 ```
 
-Without Homebrew, unzip and move `Burrow.app` to Applications. The first time, right-click it and choose Open, or run `xattr -dr com.apple.quarantine Burrow.app`.
+Or download `Burrow-<version>-macos-universal.zip` from the [latest release](https://github.com/mariemat/burrow/releases/latest) (one build for Intel and Apple Silicon), unzip it and move `Burrow.app` to Applications.
 
-**Linux:** needs GTK 3 and WebKit2GTK 4.1 (`sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0`). Unpack the archive and run `./Burrow`; keep `burrow-hook` next to it.
+The app is not notarized. The first time you open it, right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/Burrow.app`. The Homebrew install does this for you.
 
-**Windows:** SmartScreen may warn about an unknown publisher. Choose "More info", then "Run anyway".
+### Windows
 
-## Build and run
+Download `Burrow-<version>-windows-amd64-installer.exe` from the [latest release](https://github.com/mariemat/burrow/releases/latest) and run it. A portable `Burrow-<version>-windows-amd64.zip` is also there. Windows 10 and 11 are supported; the WebView2 runtime they ship with is required.
 
-Requires Go 1.26, Node 22 and Wails v2 (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`). On Linux you also need the GTK 3 and WebKit2GTK dev packages. On Windows you need WebView2, which ships with Windows 10 and 11.
+The app is not signed, so SmartScreen may warn about an unknown publisher. Choose **More info**, then **Run anyway**.
+
+### Linux
+
+Download `Burrow-<version>-linux-amd64.tar.gz` from the [latest release](https://github.com/mariemat/burrow/releases/latest), unpack it and run `./Burrow`. Keep `burrow-hook` in the same folder.
+
+It needs GTK 3 and WebKit2GTK 4.1. On Debian and Ubuntu:
 
 ```sh
-cd desktop/frontend && npm install && cd ..
-make              # builds build/bin/Burrow and build/bin/burrow-hook
-build/bin/Burrow
+sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0
 ```
 
-| Target | What it does |
-|---|---|
-| `make` | builds for this OS. Adds `-tags webkit2_41` on Linux when only webkit2gtk 4.1 is installed |
-| `make test` | runs the Go tests |
-| `make vet` | runs `go vet` |
-| `make windows` | runs `go vet` for Windows, then builds `Burrow.exe` and `burrow-hook.exe` |
-| `make package-windows` | builds the Windows installer `build/bin/Burrow-amd64-installer.exe`, which includes `burrow-hook.exe`. Needs NSIS (`apt install nsis`) |
-| `make frontend` | type-checks and builds the frontend only |
-| `make install` | Linux: adds Burrow to the app menu and the dock |
+To add Burrow to your application menu and dock, run `desktop/scripts/install-desktop.sh` from a checkout of this repository after building (see [Development](#development)).
 
-`go build` and `go test` need `frontend/dist` because the app embeds it with `go:embed`. Run `make frontend` or `make` once first.
+### Checking a download
 
-## Hooks
+Each release has a `SHA256SUMS.txt` with the checksum of every file.
 
-Menu: Settings > "Install Claude Code Hooks…". This adds entries to `~/.claude/settings.json` that point at the absolute path of `burrow-hook`, and it first saves a timestamped backup of the file. Choose the same item again to remove the hooks. Burrow works without hooks, but it then guesses session state less precisely. If you move the app, reinstall the hooks so they point at the new path.
+## Using Burrow
 
-## Keys
+- **New session:** the **+ New** button or `N`, then pick a folder. Burrow starts `claude` there.
+- **Resume a past session:** click it in the sidebar.
+- **Find a session:** `P`. The Live, History and All tabs filter the list.
+- **Split:** `D` opens a shell to the right, `Shift+D` below.
 
-Cmd on macOS, Ctrl elsewhere.
+The shortcut modifier is `Cmd` on macOS and `Ctrl` elsewhere.
 
 | Keys | Action |
 |---|---|
@@ -77,13 +77,57 @@ Cmd on macOS, Ctrl elsewhere.
 | W | close the focused shell |
 | Ctrl+Cmd+S | toggle the sidebar |
 
-## Testing aid
+### Session state (hooks)
 
-`scripts/seed-isolated.sh` (in `desktop/`) creates a throwaway Claude directory with sample sessions and a stub `claude`, so testing never touches your real data. Load it with `eval "$(scripts/seed-isolated.sh)"`, then start the app.
+Burrow works without any setup, but it can show more precise session state if Claude Code reports it. Use **Settings → Install Claude Code Hooks…**. This adds entries to `~/.claude/settings.json` that point at the `burrow-hook` program, after saving a timestamped backup of that file. Choose the same item again to remove them. If you move the app, reinstall the hooks so they point at the new path.
 
-`BURROW_CONTROL_FILE=/path/ctl` makes the app run each command line appended to that file.
+## Known limitations
 
-Other environment variables:
+- Closing a pane kills its process.
+- Not yet implemented: notifications when a session needs approval, and find in page.
+- The macOS and Windows builds are less tested than the Linux one.
+
+## Development
+
+Burrow is a [Wails](https://wails.io) app: a Go backend in `desktop/` and a Vue frontend in `desktop/frontend/`. Each pane is an [xterm.js](https://xtermjs.org) terminal. The Go side runs the pane's shell on a pseudo-terminal (go-pty: Unix pty, or ConPTY on Windows) and streams it to the frontend over a loopback WebSocket protected by a per-run token.
+
+You need Go 1.26, Node 22 and Wails v2:
+
+```sh
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+```
+
+On Linux you also need the GTK 3 and WebKit2GTK development packages (`libgtk-3-dev libwebkit2gtk-4.1-dev` on Debian and Ubuntu). On Windows you need WebView2.
+
+```sh
+cd desktop/frontend && npm install && cd ..
+make                 # builds build/bin/Burrow and build/bin/burrow-hook
+build/bin/Burrow
+```
+
+| Target | What it does |
+|---|---|
+| `make` | builds for this OS. Adds `-tags webkit2_41` on Linux when only webkit2gtk 4.1 is installed |
+| `make test` | runs the Go tests |
+| `make vet` | runs `go vet` |
+| `make windows` | runs `go vet` for Windows, then builds `Burrow.exe` and `burrow-hook.exe` |
+| `make package-windows` | builds the Windows installer. Needs NSIS (`apt install nsis`) |
+| `make frontend` | type-checks and builds the frontend only |
+| `make install` | Linux: adds Burrow to the app menu and the dock |
+
+`go build` and `go test` need `frontend/dist`, which the app embeds with `go:embed`. Run `make frontend` or `make` once first.
+
+### Trying it without touching your sessions
+
+`desktop/scripts/seed-isolated.sh` creates a throwaway Claude directory with sample sessions and a stub `claude`, so testing never touches your real data:
+
+```sh
+cd desktop
+eval "$(scripts/seed-isolated.sh)"
+make && build/bin/Burrow
+```
+
+These environment variables point Burrow elsewhere:
 
 | Variable | What it sets |
 |---|---|
@@ -92,10 +136,12 @@ Other environment variables:
 | `BURROW_SETTINGS_FILE` | the Claude settings file the hooks are installed into |
 | `BURROW_CLAUDE_BIN` | the `claude` binary to run |
 | `BURROW_HOOK_BIN` | the `burrow-hook` binary |
+| `BURROW_CONTROL_FILE` | a file the app watches; each line appended to it runs as a command |
 
-## Known limitations
+### Releases
 
-- Each pane accepts only one WebSocket client.
-- Closing a pane kills its process.
-- Not implemented yet: notifications when a session needs approval, OSC 7, and find in page.
-- Not tested on Windows yet. The code passes `go vet` for Windows.
+Pushing a tag that starts with `v` (for example `v0.2.0`) runs `.github/workflows/release.yml`. It builds macOS, Linux and Windows and publishes a GitHub release with the files and checksums.
+
+### Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
