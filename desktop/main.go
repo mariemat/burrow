@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"flag"
+	"runtime"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -30,7 +31,9 @@ func main() {
 	flag.Parse()
 
 	logger := InitLogging(logName, *debug)
-	logger.Info("starting", "app", AppName, "version", Version, "debug", *debug, "logfile", LogFilePath(logName))
+	logger.Info("starting", "app", AppName, "version", Version, "debug", *debug, "logfile", LogFilePath(logName),
+		"os", runtime.GOOS, "arch", runtime.GOARCH, "go", runtime.Version())
+	captureCrashes(logger)
 
 	app := NewApp()
 	err := wails.Run(&options.App{
