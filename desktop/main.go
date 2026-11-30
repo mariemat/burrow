@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
 //go:embed all:frontend/dist
@@ -35,6 +36,7 @@ func main() {
 		"os", runtime.GOOS, "arch", runtime.GOARCH, "go", runtime.Version())
 	captureCrashes(logger)
 
+	forceDarkChrome()
 	app := NewApp()
 	err := wails.Run(&options.App{
 		Title:            AppName,
@@ -50,7 +52,8 @@ func main() {
 		Bind:             []interface{}{app},
 		// Linux has no bundle: the window icon is set here, and ProgramName is the WM_CLASS /
 		// Wayland app id that the launcher's burrow.desktop (StartupWMClass) matches for the dock icon.
-		Linux: &linux.Options{Icon: aboutIconBytes, ProgramName: "burrow"},
+		Windows: &windows.Options{Theme: windows.Dark},
+		Linux:   &linux.Options{Icon: aboutIconBytes, ProgramName: "burrow"},
 		Mac: &mac.Options{
 			TitleBar:   mac.TitleBarDefault(),
 			Appearance: mac.NSAppearanceNameDarkAqua,
