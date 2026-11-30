@@ -1,6 +1,7 @@
 # Burrow desktop (Wails). Every target is a plain `make <target>`: no env vars to set by hand.
 #   make            build the app for this OS (build/bin/Burrow + burrow-hook)
 #   make test       Go tests
+#   make test-frontend   frontend tests (vitest: accented input in xterm.js)
 #   make vet        go vet for this OS
 #   make windows    cross-check (vet) and build for Windows (build/bin/Burrow.exe + burrow-hook.exe)
 #   make package-windows   Windows installer build/bin/Burrow-amd64-installer.exe (needs makensis: apt install nsis)
@@ -20,13 +21,16 @@ ifeq ($(shell uname -s),Linux)
 endif
 
 .DEFAULT_GOAL := build
-.PHONY: build test vet windows vet-windows build-windows package-windows frontend install help
+.PHONY: build test test-frontend vet windows vet-windows build-windows package-windows frontend install help
 
 build:
 	scripts/build.sh $(TAGS)
 
 test:
 	go test ./...
+
+test-frontend:
+	npm --prefix frontend test
 
 vet:
 	go vet ./...
@@ -50,4 +54,4 @@ install: build
 	scripts/install-desktop.sh
 
 help:
-	@sed -n '1,9p' Makefile
+	@sed -n '1,10p' Makefile
