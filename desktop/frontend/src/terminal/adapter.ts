@@ -6,6 +6,7 @@
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
+import { createImeFix } from './ime'
 
 export interface TermAdapter {
   open(el: HTMLElement): void
@@ -35,8 +36,11 @@ export async function createTerminal(): Promise<TermAdapter> {
   const fitAddon = new FitAddon()
   term.loadAddon(fitAddon)
 
-  // Cmd/Ctrl-Shift-C with a selection copies instead of sending ^C. Returning false stops xterm handling the key.
+  const ime = createImeFix(term) // accented-input workaround, see ime.ts
+
+  // Returning false stops xterm handling the key. Cmd/Ctrl-Shift-C with a selection copies instead of sending ^C.
   term.attachCustomKeyEventHandler((e) => {
+    if (!ime.allowKey(e)) return false
     if (e.type === 'keydown' && (e.metaKey || (e.ctrlKey && e.shiftKey)) && e.key.toLowerCase() === 'c' && term.hasSelection()) {
       void navigator.clipboard.writeText(term.getSelection())
       return false
@@ -53,6 +57,7 @@ export async function createTerminal(): Promise<TermAdapter> {
   return {
     open: (el) => {
       term.open(el)
+      ime.attach(el)
       fit()
       // Hidden layouts have a 0x0 box; skip those (fit() would collapse the grid) and refit when shown again.
       ro = new ResizeObserver(() => {
