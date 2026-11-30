@@ -41,15 +41,13 @@ The app is not signed, so SmartScreen may warn about an unknown publisher. Choos
 
 ### Linux
 
-Download `Burrow-<version>-linux-amd64.tar.gz` from the [latest release](https://github.com/mariemat/burrow/releases/latest), unpack it and run `./Burrow`. Keep `burrow-hook` in the same folder.
-
-It needs GTK 3 and WebKit2GTK 4.1. On Debian and Ubuntu:
+On Debian, Ubuntu and derivatives, download `burrow_<version>_amd64.deb` from the [latest release](https://github.com/mariemat/burrow/releases/latest) and install it. apt pulls in GTK and WebKit2GTK for you, and Burrow appears in your application menu:
 
 ```sh
-sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0
+sudo apt install ./burrow_<version>_amd64.deb
 ```
 
-To add Burrow to your application menu and dock, run `desktop/scripts/install-desktop.sh` from a checkout of this repository after building (see [Development](#development)).
+On other distributions, download `Burrow-<version>-linux-amd64.tar.gz`, unpack it and run `./Burrow`. Keep `burrow-hook` in the same folder. You need GTK 3 and WebKit2GTK 4.1 installed.
 
 ### Checking a download
 

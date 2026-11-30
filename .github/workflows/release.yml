@@ -93,7 +93,8 @@ jobs:
             macos)
               ditto -c -k --keepParent Burrow.app "../../../dist/Burrow-$V-macos-universal.zip" ;;
             linux)
-              tar -czf "../../../dist/Burrow-$V-linux-amd64.tar.gz" Burrow burrow-hook ;;
+              tar -czf "../../../dist/Burrow-$V-linux-amd64.tar.gz" Burrow burrow-hook
+              cd ../.. && scripts/package-deb.sh "$V" ../dist && cd build/bin ;;
             windows)
               7z a "../../../dist/Burrow-$V-windows-amd64.zip" Burrow.exe burrow-hook.exe
               cp Burrow-amd64-installer.exe "../../../dist/Burrow-$V-windows-amd64-installer.exe" ;;
