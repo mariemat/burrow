@@ -50,21 +50,53 @@ onMounted(async () => {
   t.onData((d) => { if (ws?.readyState === WebSocket.OPEN) ws.send(enc.encode(d)) })
   t.onResize(sendResize)
 
-  ws = new WebSocket(props.wsUrl)
-  ws.binaryType = 'arraybuffer'
-  ws.onopen = () => { sendResize(t.cols, t.rows); if (props.active) t.focus() }
-  ws.onmessage = (e) => {
+  connect(t)
+  document.addEventListener('visibilitychange', onVisible)
+})
+
+// The pty keeps running in the Go process when the link to the webview drops (sleep/resume, a display change, a
+// WebView2 reset). The server replays what was missed to the next client that attaches, so reconnect instead of
+// leaving the pane dead. Not after the process exited (exit message / normal close), nor when another client
+// took the pane over (1008), nor after dispose.
+let exited = false
+let attempts = 0
+let retry: ReturnType<typeof setTimeout> | undefined
+const MAX_ATTEMPTS = 30
+
+function connect(t: TermAdapter) {
+  clearTimeout(retry)
+  const sock = new WebSocket(props.wsUrl)
+  sock.binaryType = 'arraybuffer'
+  ws = sock
+  sock.onopen = () => { attempts = 0; sendResize(t.cols, t.rows); if (props.active) t.focus() }
+  sock.onmessage = (e) => {
     if (typeof e.data === 'string') {
-      try { const m = JSON.parse(e.data); if (m.type === 'exit') emit('exit', m.code) } catch { /* ignore */ }
+      try { const m = JSON.parse(e.data); if (m.type === 'exit') { exited = true; emit('exit', m.code) } } catch { /* ignore */ }
     } else t.write(new Uint8Array(e.data as ArrayBuffer))
   }
-})
+  sock.onclose = (e) => {
+    if (ws !== sock) return
+    ws = null
+    if (disposed || exited || e.code === 1000 || e.code === 1008 || attempts >= MAX_ATTEMPTS) return
+    retry = setTimeout(() => { if (!disposed && term) connect(term) }, Math.min(250 * 2 ** attempts++, 5000))
+  }
+}
+
+// Back on screen after a sleep: do not wait for the next backoff tick.
+function onVisible() {
+  if (document.visibilityState !== 'visible' || disposed || exited || !term) return
+  if (ws && ws.readyState <= WebSocket.OPEN) return
+  attempts = 0
+  connect(term)
+}
 
 watch(() => props.active, (a) => { if (a) term?.focus() })
 
 onBeforeUnmount(() => {
   disposed = true
   host.value?.removeEventListener('paste', onPaste, true)
+  document.removeEventListener('visibilitychange', onVisible)
+  clearTimeout(retry)
   ws?.close()
   term?.dispose()
 })
